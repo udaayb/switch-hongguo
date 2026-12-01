@@ -156,6 +156,17 @@ bool isSeriesId(const std::string& id) {
   return true;
 }
 
+// 2026-12-01: 上游把 vid_list 分集 ID 改成字符串 vid，放宽分集 ID 校验。
+bool isEpisodeId(const std::string& id) {
+  if (id.empty() || id.size() > 128) return false;
+  for (const char ch : id) {
+    const bool ok = (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'z') ||
+                    (ch >= 'A' && ch <= 'Z') || ch == '_' || ch == '-';
+    if (!ok) return false;
+  }
+  return true;
+}
+
 const Json& videoData(const Json& item) {
   const Json* nested = jobj(item, "video_data");
   return nested ? *nested : item;
@@ -736,7 +747,7 @@ Detail ContentRepo::detail(const std::string& seriesId) {
   if (episodes.empty()) throw std::runtime_error("分集数据异常");
   std::set<std::string> seen;
   for (const std::string& episode : episodes) {
-    if (!isSeriesId(episode) || !seen.insert(episode).second) {
+    if (!isEpisodeId(episode) || !seen.insert(episode).second) {
       throw std::runtime_error("分集数据异常");
     }
   }
@@ -753,7 +764,7 @@ Detail ContentRepo::detail(const std::string& seriesId) {
 StreamInfo ContentRepo::stream(const std::string& seriesId, const std::string& episodeId,
                                int maxQuality) {
   if (!isSeriesId(seriesId)) throw std::runtime_error("剧集 ID 不合法");
-  if (!isSeriesId(episodeId)) throw std::runtime_error("分集 ID 不合法");
+  if (!isEpisodeId(episodeId)) throw std::runtime_error("分集 ID 不合法");
 
   // ⚠ 2026-10-15 起上游把第三方客户端的播放接口整体封死了。
   //   fqnovel 域名下的 video_model / multi_video_model 对所有请求（含合法签名）
